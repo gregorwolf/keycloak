@@ -38,6 +38,13 @@ GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/epm_ref_apps_prod_man_srv
 Authorization: Bearer {{oidc_token}}
 
 ### Try to get a SAML Bearer Token
+# Please not that according to:
+# https://www.keycloak.org/docs/latest/upgrading/index.html#notable-changes-3
+# Exchanging an access token for a SAML assertion is not supported in this release. 
+# In other words, using requested_token_type=urn:ietf:params:oauth:token-type:saml2 is not supported.
+# 
+# Still it was possible to get a SAML Bearer Token in Keycloak 26.4.1 but the SAML Assertion
+# is not signed and therefore rejected by the SAP ABAP system.
 # @name requestSAMLBearerToken
 POST {{$dotenv keycloak_base_url}}/realms/{{$dotenv keycloak_realm}}/protocol/openid-connect/token
 #Authorization: Basic {{$dotenv middleware_client_id}}:{{$dotenv middleware_client_secret}}
@@ -51,6 +58,7 @@ grant_type=urn:ietf:params:oauth:grant-type:token-exchange
 ### Write response into local variables
 @saml_bearer_token={{requestSAMLBearerToken.response.body.$.access_token}}
 ###
+# This request fails because the SAML Assertion from Keycloak is not signed.
 # @name requestAccessToken
 POST {{$dotenv sap_backend_base_url}}/sap/bc/sec/oauth2/token?sap-client=001
 Authorization: Basic {{$dotenv sap_backend_client_id}}:{{$dotenv sap_backend_client_secret}}
@@ -60,7 +68,6 @@ grant_type=urn:ietf:params:oauth:grant-type:saml2-bearer
 &assertion={{saml_bearer_token}}
 &client_id={{$dotenv sap_backend_client_id}}
 ### Fill Variables from Response
-# SAML Assertion from Keycloak is not signed
 @sap_backend_access_token={{requestAccessToken.response.body.$.access_token}}
 ### Request Data from ABAP System
 GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/epm_ref_apps_prod_man_srv/Products
