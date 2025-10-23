@@ -1,0 +1,54 @@
+# Docker Compose file for Keycloak with PostgreSQL
+# Based on: https://medium.com/@disa2aka/docker-deployments-for-keycloak-and-postgresql-e75707b155e5
+# enhanced with: https://gayanrupasinghe21.medium.com/installing-ssl-certificate-in-keycloak-3dcd627a9a93
+# using mkcert certificates for auth.computerservice-wolf.com
+services:
+  postgres:
+    image: postgres:17.6
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    networks:
+      - keycloak_network
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.1
+    volumes:
+      - ./auth.computerservice-wolf.com.pem:/opt/keycloak/conf/server.crt
+      - ./auth.computerservice-wolf.com-key.pem:/opt/keycloak/conf/server.key
+    command: start
+    environment:
+      KC_HOSTNAME: auth.computerservice-wolf.com
+      KC_HOSTNAME_PORT: 8080
+      KC_HOSTNAME_STRICT_BACKCHANNEL: false
+      KC_HTTP_ENABLED: true
+      KC_HOSTNAME_STRICT_HTTPS: true
+      KC_HEALTH_ENABLED: true
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres/${POSTGRES_DB}
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_FEATURES: preview
+      KC_HTTPS_CERTIFICATE_FILE: /opt/keycloak/conf/server.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /opt/keycloak/conf/server.key
+    ports:
+      - 8085:8080
+      - 8445:8443
+    restart: always
+    depends_on:
+      - postgres
+    networks:
+      - keycloak_network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  keycloak_network:
+    driver: bridge

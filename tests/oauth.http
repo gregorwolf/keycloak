@@ -1,0 +1,69 @@
+### OpenID Configuration
+GET {{$dotenv keycloak_base_url}}/realms/{{$dotenv keycloak_realm}}/.well-known/openid-configuration
+### SAML Metadata
+GET {{$dotenv keycloak_base_url}}/realms/{{$dotenv keycloak_realm}}/protocol/saml/descriptor
+###
+# @name getUserAccessToken
+POST {{$dotenv keycloak_base_url}}/realms/{{$dotenv keycloak_realm}}/protocol/openid-connect/token
+Authorization: Basic {{$dotenv middleware_client_id}}:{{$dotenv middleware_client_secret}}
+Content-Type: application/x-www-form-urlencoded
+
+client_id={{$dotenv middleware_client_id}}
+&username={{$dotenv mail}}
+&password={{$dotenv password}}
+&grant_type=password
+&audience={{$dotenv backend_client_id}}
+### Write response into local variables
+@access_token={{getUserAccessToken.response.body.$.access_token}}
+
+### Try to get an OIDC Token
+# @name requestOIDCToken
+POST {{$dotenv keycloak_base_url}}/realms/{{$dotenv keycloak_realm}}/protocol/openid-connect/token
+#Authorization: Basic {{$dotenv middleware_client_id}}:{{$dotenv middleware_client_secret}}
+Authorization: Basic {{$dotenv backend_client_id}}:{{$dotenv backend_client_secret}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+&client_id={{$dotenv backend_client_id}}
+&subject_token={{access_token}}
+### Write response into local variables
+@oidc_token={{requestOIDCToken.response.body.$.access_token}}
+### 
+GET {{$dotenv sap_backend_base_url}}/sap/bc/ping_oidc
+Authorization: Bearer {{oidc_token}}
+### 
+GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/epm_ref_apps_prod_man_srv/Products
+  ?$top=10
+  &$format=json
+Authorization: Bearer {{oidc_token}}
+
+### Try to get a SAML Bearer Token
+# @name requestSAMLBearerToken
+POST {{$dotenv keycloak_base_url}}/realms/{{$dotenv keycloak_realm}}/protocol/openid-connect/token
+#Authorization: Basic {{$dotenv middleware_client_id}}:{{$dotenv middleware_client_secret}}
+Authorization: Basic {{$dotenv backend_client_id}}:{{$dotenv backend_client_secret}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+&client_id={{$dotenv backend_client_id}}
+&subject_token={{access_token}}
+&requested_token_type=urn:ietf:params:oauth:token-type:saml2
+### Write response into local variables
+@saml_bearer_token={{requestSAMLBearerToken.response.body.$.access_token}}
+###
+# @name requestAccessToken
+POST {{$dotenv sap_backend_base_url}}/sap/bc/sec/oauth2/token?sap-client=001
+Authorization: Basic {{$dotenv sap_backend_client_id}}:{{$dotenv sap_backend_client_secret}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn:ietf:params:oauth:grant-type:saml2-bearer
+&assertion={{saml_bearer_token}}
+&client_id={{$dotenv sap_backend_client_id}}
+### Fill Variables from Response
+# SAML Assertion from Keycloak is not signed
+@sap_backend_access_token={{requestAccessToken.response.body.$.access_token}}
+### Request Data from ABAP System
+GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/epm_ref_apps_prod_man_srv/Products
+  ?$top=10
+  &$format=json
+Authorization: Bearer {{access_token}}

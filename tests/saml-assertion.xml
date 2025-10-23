@@ -1,0 +1,17 @@
+<saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion"
+  xmlns="urn:oasis:names:tc:SAML:2.0:assertion" ID="ID_05f7110f-59ae-40cc-997e-6ee702c05199"
+  IssueInstant="2025-10-22T20:01:05.403Z" Version="2.0">
+  <saml:Issuer>http://localhost:8080/realms/csw</saml:Issuer>
+  <saml:Subject>
+    <saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified">gregor</saml:NameID>
+    <saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">
+      <saml:SubjectConfirmationData NotOnOrAfter="2025-10-22T20:06:03.403Z"
+        Recipient="https://a4h.computerservice-wolf.com:50001/sap/bc/sec/oauth2/token" />
+    </saml:SubjectConfirmation>
+  </saml:Subject>
+  <saml:Conditions NotBefore="2025-10-22T20:01:03.403Z" NotOnOrAfter="2025-10-22T20:02:03.403Z">
+    <saml:AudienceRestriction>
+      <saml:Audience>backend</saml:Audience>
+    </saml:AudienceRestriction>
+  </saml:Conditions>
+</saml:Assertion>
