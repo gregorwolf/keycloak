@@ -36,6 +36,14 @@ GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/epm_ref_apps_prod_man_srv
   ?$top=10
   &$format=json
 Authorization: Bearer {{oidc_token}}
+### 
+GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/ZAPI_USER_NAME_SRV/
+Authorization: Bearer {{oidc_token}}
+Accept: application/json
+### 
+GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/ZAPI_USER_NAME_SRV/UserDetailsSet
+Authorization: Bearer {{oidc_token}}
+Accept: application/json
 
 ### Try to get a SAML Bearer Token
 # Please not that according to:
