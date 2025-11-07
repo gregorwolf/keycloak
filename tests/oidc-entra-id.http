@@ -1,0 +1,34 @@
+### OpenID Configuration
+GET {{$dotenv entra_id_base_url}}/{{$dotenv entra_id_tenant}}/v2.0/.well-known/openid-configuration
+###
+# @name getUserAccessToken
+POST {{$dotenv entra_id_base_url}}/{{$dotenv entra_id_tenant}}/oauth2/v2.0/token
+Authorization: Basic {{$dotenv entra_id_client_id}}:{{$dotenv entra_id_client_secret}}
+Content-Type: application/x-www-form-urlencoded
+
+client_id={{$dotenv entra_id_client_id}}
+&username={{$dotenv entra_id_mail}}
+&password={{$dotenv entra_id_password}}
+&grant_type=password
+&audience={{$dotenv backend_client_id}}
+&scope=openid email
+### Write response into local variables
+@access_token={{getUserAccessToken.response.body.$.access_token}}
+### Write response into local variables
+@oidc_token={{getUserAccessToken.response.body.$.id_token}}
+### 
+GET {{$dotenv sap_backend_base_url}}/sap/bc/ping_oidc
+Authorization: Bearer {{oidc_token}}
+### 
+GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/epm_ref_apps_prod_man_srv/Products
+  ?$top=10
+  &$format=json
+Authorization: Bearer {{oidc_token}}
+### 
+GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/ZAPI_USER_NAME_SRV/
+Authorization: Bearer {{oidc_token}}
+Accept: application/json
+### 
+GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/ZAPI_USER_NAME_SRV/UserDetailsSet
+Authorization: Bearer {{oidc_token}}
+Accept: application/json
