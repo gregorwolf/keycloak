@@ -1,0 +1,33 @@
+### OpenID Configuration
+GET {{$dotenv cis_base_url}}/.well-known/openid-configuration
+###
+# @name getUserAccessToken
+POST {{$dotenv cis_base_url}}/oauth2/token
+Authorization: Basic {{$dotenv cis_client_id}}:{{$dotenv cis_client_secret}}
+Content-Type: application/x-www-form-urlencoded
+
+client_id={{$dotenv cis_client_id}}
+&username={{$dotenv cis_mail}}
+&password={{$dotenv cis_password}}
+&grant_type=password
+&audience={{$dotenv backend_client_id}}
+### Write response into local variables
+@access_token={{getUserAccessToken.response.body.$.access_token}}
+### Write response into local variables
+@oidc_token={{getUserAccessToken.response.body.$.id_token}}
+### 
+GET {{$dotenv sap_backend_base_url}}/sap/bc/ping_oidc
+Authorization: Bearer {{oidc_token}}
+### 
+GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/epm_ref_apps_prod_man_srv/Products
+  ?$top=10
+  &$format=json
+Authorization: Bearer {{oidc_token}}
+### 
+GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/ZAPI_USER_NAME_SRV/
+Authorization: Bearer {{oidc_token}}
+Accept: application/json
+### 
+GET {{$dotenv sap_backend_base_url}}/sap/opu/odata/sap/ZAPI_USER_NAME_SRV/UserDetailsSet
+Authorization: Bearer {{oidc_token}}
+Accept: application/json
